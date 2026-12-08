@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "${modId}",
+  "version": "${modVersion}",
+  "name": "${modName}",
+  "description": "${modDescription}",
+  "authors": ["${modAuthors}"],
+  "contact": {
+    "homepage": "https://github.com/x-osc/mr-beast-hack",
+    "sources": "https://github.com/x-osc/mr-beast-hack"
+  },
+  "license": "GNU General Public License v3.0",
+  "icon": "${modIcon}",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      {
+        "adapter": "kotlin",
+        "value": "com.example.Example"
+      }
+    ]
+  },
+  "mixins": [
+    "${modId}.mixins.common.json"
+  ],
+  "accessWidener": "${modId}.accesswidener",
+  "depends": {
+    "lambda": ">=${lambdaVersion}",
+    "fabricloader": ">=${fabricLoaderVersion}",
+    "minecraft": "~${minecraftVersion}",
+    "fabric-api": ">=${fabricApiVersion}+${minecraftVersion}",
+    "fabric-language-kotlin": ">=${kotlinFabricVersion}",
+    "java": ">=${javaVersion}"
+  }
+}
