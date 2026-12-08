@@ -72,7 +72,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           # Passed through env, not inlined, so the message can't break or inject into the script
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           gh release delete nightly --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
           gh release create nightly *.jar --repo "$GITHUB_REPOSITORY" \
