@@ -3,3 +3,4 @@ mr beast hack (real) (not virus) (am dolphin)
 lambda addon
 
 ### modules
+`SignHistory`
