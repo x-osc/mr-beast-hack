@@ -1,0 +1,97 @@
+name: Build
+
+# Every push and pull request builds the mod and uploads the jar as an artifact.
+# Every push to main replaces the "nightly" pre-release with the new jar.
+# Pushing a tag like v0.2.0 also publishes a GitHub release with the jar attached.
+# The tag must match modVersion in gradle.properties.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check tag matches modVersion
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(grep '^modVersion=' gradle.properties | cut -d= -f2)
+          if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match modVersion=$version in gradle.properties"
+            exit 1
+          fi
+
+      - name: Build
+        run: ./gradlew build --no-daemon
+
+      # build/libs also holds the dev-shadow and sources jars; only the remapped jar is the mod
+      - name: Find mod jar
+        id: jar
+        run: |
+          jar=$(ls build/libs/*.jar | grep -v -e '-dev-shadow' -e '-sources' | head -n 1)
+          echo "path=$jar" >> "$GITHUB_OUTPUT"
+          echo "Mod jar: $jar"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mr-beast-hack
+          path: ${{ steps.jar.outputs.path }}
+
+  # One rolling pre-release, tagged "nightly", replaced on every push to main
+  nightly:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: nightly
+      cancel-in-progress: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mr-beast-hack
+
+      - name: Replace nightly release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Passed through env, not inlined, so the message can't break or inject into the script
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          gh release delete nightly --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create nightly *.jar --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Nightly" \
+            --notes "Automated build of ${GITHUB_SHA::7}: $COMMIT_MSG"
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mr-beast-hack
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" *.jar --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
