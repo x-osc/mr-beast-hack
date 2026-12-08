@@ -20,7 +20,7 @@ import com.lambda.graphics.mc.builder.text
 import com.lambda.graphics.mc.renderer.TickedRenderer.Companion.tickedRenderer
 import com.lambda.interaction.manager.managers.hotbar.hotbarRequest
 import com.lambda.module.Module
-import com.lambda.module.ModuleTag
+import mister.breast.addon.MR_BEAST_HACK
 import com.lambda.threading.runSafe
 import com.lambda.util.CommunicationUtils.info
 import com.lambda.util.CommunicationUtils.warn
@@ -46,7 +46,7 @@ import java.util.concurrent.CompletableFuture
 object SignHistory : Module(
     name = "SignHistory",
     description = "Stores every sign in render distance, highlights changed and destroyed signs, and allows you to restore broken or changed signs",
-    tag = ModuleTag.RENDER,
+    tag = MR_BEAST_HACK,
 ) {
     private const val RESTORE_GROUP = "Restore"
     private const val RENDER_GROUP = "Render"

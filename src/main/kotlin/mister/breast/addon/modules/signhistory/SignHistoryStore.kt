@@ -3,7 +3,7 @@ package mister.breast.addon.modules.signhistory
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.lambda.util.FolderRegistry
-import com.example.Example
+import mister.breast.addon.MrBeastHack
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -47,7 +47,7 @@ object SignHistoryStore {
             val file = lambdaFolder.resolve(world).resolve(FILE)
             val source = file.takeIf { it.exists() } ?: meteorFolder.resolve(world).resolve(FILE)
             readNow(source).also {
-                if (source != file && it.isNotEmpty()) Example.LOG.info("Imported ${it.size} signs from Meteor's sign history for $world")
+                if (source != file && it.isNotEmpty()) MrBeastHack.LOG.info("Imported ${it.size} signs from Meteor's sign history for $world")
             }
         }, io)
 
@@ -62,7 +62,7 @@ object SignHistoryStore {
             val loaded: List<RecordJson?>? = file.bufferedReader().use { gson.fromJson(it, listType) }
             loaded.orEmpty().mapNotNull { it?.toRecord() }.associateByTo(linkedMapOf()) { it.key }
         } catch (failure: Exception) {
-            Example.LOG.error("Error reading sign history $file", failure)
+            MrBeastHack.LOG.error("Error reading sign history $file", failure)
             runCatching {
                 file.moveTo(
                     file.resolveSibling("$FILE.corrupt-${System.currentTimeMillis()}"),
@@ -80,7 +80,7 @@ object SignHistoryStore {
             temporary.bufferedWriter().use { gson.toJson(records.map(RecordJson::of), it) }
             Files.move(temporary, file, REPLACE_EXISTING, ATOMIC_MOVE)
         } catch (failure: Exception) {
-            Example.LOG.error("Error saving sign history $file", failure)
+            MrBeastHack.LOG.error("Error saving sign history $file", failure)
         }
     }
 

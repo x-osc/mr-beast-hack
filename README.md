@@ -1,4 +1,4 @@
-# mr beast hack (real) (not virus) (for lambda this time)
+# mr beats hack (real) (not clickbait) (for lambda this time)
 mr beast hack (real) (not virus) (am dolphin)  
 lambda addon
 

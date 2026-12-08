@@ -1,11 +1,11 @@
-package com.example
+package mister.breast.addon
 
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.loader.api.FabricLoader
 import org.apache.logging.log4j.LogManager
 import org.apache.logging.log4j.Logger
 
-object Example : ClientModInitializer {
+object MrBeastHack : ClientModInitializer {
     const val MOD_NAME = "Mr Beast Hack"
     const val MOD_ID = "mr-beast-hack"
     const val SYMBOL = "λ"
