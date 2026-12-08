@@ -26,6 +26,7 @@ import com.lambda.util.CommunicationUtils.info
 import com.lambda.util.CommunicationUtils.warn
 import com.lambda.util.PacketUtils.sendPacketSilently
 import com.lambda.util.math.setAlpha
+import net.minecraft.block.AbstractSignBlock
 import net.minecraft.block.entity.SignBlockEntity
 import net.minecraft.item.DyeItem
 import net.minecraft.item.Item
@@ -35,12 +36,14 @@ import net.minecraft.network.packet.c2s.play.UpdateSignC2SPacket
 import net.minecraft.util.Hand
 import net.minecraft.util.WorldSavePath
 import net.minecraft.util.hit.BlockHitResult
+import net.minecraft.util.math.BlockPos
 import net.minecraft.util.math.Box
 import net.minecraft.util.math.ChunkPos
 import net.minecraft.util.math.Direction
 import net.minecraft.util.math.Vec3d
 import java.awt.Color
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.ConcurrentHashMap
 
 @Suppress("unused")
 object SignHistory : Module(
@@ -55,6 +58,7 @@ object SignHistory : Module(
     private const val SAVE_INTERVAL = 200
     private const val STYLE_STEP_TICKS = 5
     private const val STYLE_MAX_STEPS = 4
+    private const val BREAK_MEMORY_MS = 3000L
 
     @Group(RESTORE_GROUP)
     private val restore by boolSetting(
@@ -132,6 +136,9 @@ object SignHistory : Module(
     private var restoration: Restoration? = null
     private var ticks = 0
 
+    /** Blocks you recently started or finished breaking, with when (ms), so signs that vanish there are forgotten. */
+    private val recentBreaks = ConcurrentHashMap<BlockPos, Long>()
+
     init {
         listen<TickEvent.Post> {
             // Skip queues and lobbies
@@ -140,7 +147,7 @@ object SignHistory : Module(
             followWorld()
             val watch = loadedWatch() ?: return@listen
 
-            if (++ticks % SCAN_INTERVAL == 0) watch.scan(world, player.chunkPos, mc.options.clampedViewDistance + 1)
+            if (++ticks % SCAN_INTERVAL == 0) watch.scan(world, player.chunkPos, mc.options.clampedViewDistance + 1) { brokeRecently(it.pos) }
             if (ticks % SAVE_INTERVAL == 0) save()
             restoration?.let { if (it.tick(this)) restoration = null }
         }
@@ -158,12 +165,9 @@ object SignHistory : Module(
         listen<PacketEvent.Send.Pre>({ Int.MIN_VALUE }) { event ->
             val watch = watch ?: return@listen
             when (val packet = event.packet) {
-                is PlayerActionC2SPacket -> if (packet.breaksBlock()) watch.forget(
-                    SignKey.of(
-                        world.dimensionKey,
-                        packet.pos
-                    )
-                )
+                // Instant breaks (a good axe, creative) only send START, and the block may only go
+                // once the server confirms, so remember the spot and forget the sign when it vanishes
+                is PlayerActionC2SPacket -> if (packet.isBreak()) recentBreaks[packet.pos.toImmutable()] = System.currentTimeMillis()
 
                 is UpdateSignC2SPacket -> watch.adopt(
                     SignKey.of(world.dimensionKey, packet.pos),
@@ -171,6 +175,12 @@ object SignHistory : Module(
                     packet.text.toList()
                 )
             }
+        }
+
+        // A sign you just broke went away. Signs that pop off a block you broke still count as destroyed
+        listen<WorldEvent.BlockUpdate.Client> { event ->
+            if (event.oldState.block !is AbstractSignBlock || event.newState.block is AbstractSignBlock) return@listen
+            if (brokeRecently(event.pos)) watch?.forget(SignKey.of(world.dimensionKey, event.pos))
         }
 
         listenUnsafe<WorldEvent.Leave> { close() }
@@ -238,6 +248,7 @@ object SignHistory : Module(
         loading = null
         watch = null
         restoration = null
+        recentBreaks.clear()
     }
 
     /** Same folder names as Meteor's `Utils.getFileWorldName`, so old Meteor history can be imported. */
@@ -247,9 +258,14 @@ object SignHistory : Module(
         return if (server.isRealm) "realms" else server.address.replace(":", "_")
     }
 
-    private fun PlayerActionC2SPacket.breaksBlock() =
-        action == PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK ||
-                (action == PlayerActionC2SPacket.Action.START_DESTROY_BLOCK && mc.player?.isCreative == true)
+    private fun PlayerActionC2SPacket.isBreak() =
+        action == PlayerActionC2SPacket.Action.START_DESTROY_BLOCK || action == PlayerActionC2SPacket.Action.STOP_DESTROY_BLOCK
+
+    private fun brokeRecently(pos: BlockPos): Boolean {
+        val now = System.currentTimeMillis()
+        recentBreaks.values.removeIf { now - it > BREAK_MEMORY_MS }
+        return recentBreaks.containsKey(pos)
+    }
 
     /** Writes the original text of one face back, then applies its dye and glow one item at a time. */
     private class Restoration(val original: SignRecord, val front: Boolean, var delay: Int) {

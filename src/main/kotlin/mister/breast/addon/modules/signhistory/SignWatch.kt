@@ -29,7 +29,8 @@ class SignWatch(private val originals: MutableMap<SignKey, SignRecord>) {
 	/** Set whenever [originals] changes, cleared by [takeDirty]. */
 	private var dirty = false
 
-	fun scan(world: ClientWorld, center: ChunkPos, radius: Int) {
+	/** [brokenByPlayer] tells missing signs the player broke, which are forgotten, from ones that were destroyed. */
+	fun scan(world: ClientWorld, center: ChunkPos, radius: Int, brokenByPlayer: (SignKey) -> Boolean) {
 		dimension = world.dimensionKey
 		val scanned = HashSet<Long>()
 		val present = HashSet<SignKey>()
@@ -43,6 +44,7 @@ class SignWatch(private val originals: MutableMap<SignKey, SignRecord>) {
 		originals.keys
 			.filter { it.dimension == dimension && it !in present && ChunkPos.toLong(it.x shr 4, it.z shr 4) in scanned }
 			.forEach {
+				if (brokenByPlayer(it)) return@forEach forget(it)
 				destroyedKeys += it
 				modifiedKeys -= it
 				wrongWoodKeys -= it
