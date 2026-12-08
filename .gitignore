@@ -54,3 +54,5 @@ logs/
 ### Kotlin ###
 *.kotlin_module
 .kotlin/
+
+.lambda/

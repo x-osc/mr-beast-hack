@@ -27,9 +27,9 @@ val replacements = file("gradle.properties").inputStream().use { stream ->
 val libs = file("libs")
 
 plugins {
-    kotlin("jvm") version "2.3.0"
+    kotlin("jvm") version "2.3.21"
     id("org.jetbrains.dokka") version "2.1.0"
-    id("fabric-loom") version "1.16-SNAPSHOT"
+    id("fabric-loom") version "1.17-SNAPSHOT"
     id("com.gradleup.shadow") version "9.3.0"
     id("maven-publish")
 }
@@ -52,6 +52,8 @@ repositories {
     mavenLocal() // Allow the use of local repositories
     maven("https://maven.2b2t.vc/releases") // Baritone
     maven("https://jitpack.io") // KDiscordIPC
+    maven("https://api.modrinth.com/maven")
+    google() // Compose (androidx), used by Lambda
     mavenCentral()
 
     maven("https://maven.lambda-client.org/snapshots")

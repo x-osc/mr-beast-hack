@@ -2,6 +2,10 @@ package mister.breast.addon.modules.signhistory
 
 import com.lambda.Lambda.mc
 import com.lambda.config.Group
+import com.lambda.config.settings.comparable.boolSetting
+import com.lambda.config.settings.complex.colorSetting
+import com.lambda.config.settings.numeric.doubleSetting
+import com.lambda.config.settings.numeric.intSetting
 import com.lambda.context.SafeContext
 import com.lambda.event.events.GuiEvent
 import com.lambda.event.events.PacketEvent
@@ -10,11 +14,13 @@ import com.lambda.event.events.WorldEvent
 import com.lambda.event.listener.SafeListener.Companion.listen
 import com.lambda.event.listener.UnsafeListener.Companion.listenUnsafe
 import com.lambda.graphics.mc.RenderBuilder
-import com.lambda.graphics.mc.RenderBuilder.SDFStyle
+import com.lambda.graphics.mc.builder.SDFStyle
+import com.lambda.graphics.mc.builder.box
+import com.lambda.graphics.mc.builder.text
 import com.lambda.graphics.mc.renderer.TickedRenderer.Companion.tickedRenderer
-import com.lambda.interaction.managers.hotbar.HotbarRequest
+import com.lambda.interaction.manager.managers.hotbar.hotbarRequest
 import com.lambda.module.Module
-import com.lambda.module.tag.ModuleTag
+import com.lambda.module.ModuleTag
 import com.lambda.threading.runSafe
 import com.lambda.util.CommunicationUtils.info
 import com.lambda.util.CommunicationUtils.warn
@@ -51,14 +57,14 @@ object SignHistory : Module(
     private const val STYLE_MAX_STEPS = 4
 
     @Group(RESTORE_GROUP)
-    private val restore by setting(
+    private val restore by boolSetting(
         "Restore",
         true,
         "Placing or editing a destroyed or changed sign writes its original text instead of opening the editor"
     )
 
     @Group(RESTORE_GROUP)
-    private val restoreDelay by setting(
+    private val restoreDelay by intSetting(
         "Restore Delay",
         20,
         0..100,
@@ -68,14 +74,14 @@ object SignHistory : Module(
     ) { restore }
 
     @Group(RESTORE_GROUP)
-    private val restoreStyle by setting(
+    private val restoreStyle by boolSetting(
         "Restore Style",
         true,
         "Re-applies the original dye and glow afterwards, using dyes, glow ink sacs and ink sacs from your hotbar"
     ) { restore }
 
     @Group(RENDER_GROUP)
-    private val range by setting(
+    private val range by doubleSetting(
         "Range",
         64.0,
         8.0..256.0,
@@ -85,40 +91,40 @@ object SignHistory : Module(
     )
 
     @Group(RENDER_GROUP)
-    private val showDestroyed by setting("Destroyed", true, "Highlight signs that were destroyed")
+    private val showDestroyed by boolSetting("Destroyed", true, "Highlight signs that were destroyed")
 
     @Group(RENDER_GROUP)
-    private val destroyedColor by setting("Destroyed Color", Color(255, 42, 0)) { showDestroyed }
+    private val destroyedColor by colorSetting("Destroyed Color", Color(255, 42, 0)) { showDestroyed }
 
     @Group(RENDER_GROUP)
-    private val showChanged by setting("Changed", true, "Highlight signs whose text changed")
+    private val showChanged by boolSetting("Changed", true, "Highlight signs whose text changed")
 
     @Group(RENDER_GROUP)
-    private val changedColor by setting("Changed Color", Color(237, 255, 42)) { showChanged }
+    private val changedColor by colorSetting("Changed Color", Color(237, 255, 42)) { showChanged }
 
     @Group(RENDER_GROUP)
-    private val showWrongWood by setting("Wrong Wood", true, "Highlight signs replaced by a sign of another wood type")
+    private val showWrongWood by boolSetting("Wrong Wood", true, "Highlight signs replaced by a sign of another wood type")
 
     @Group(RENDER_GROUP)
-    private val wrongWoodColor by setting("Wrong Wood Color", Color(170, 90, 255)) { showWrongWood }
+    private val wrongWoodColor by colorSetting("Wrong Wood Color", Color(170, 90, 255)) { showWrongWood }
 
     @Group(RENDER_GROUP)
-    private val fillOpacity by setting("Fill Opacity", 0.15, 0.0..1.0, 0.05)
+    private val fillOpacity by doubleSetting("Fill Opacity", 0.15, 0.0..1.0, 0.05)
 
     @Group(RENDER_GROUP)
-    private val outline by setting("Outline", true)
+    private val outline by boolSetting("Outline", true)
 
     @Group(RENDER_GROUP)
-    private val originalText by setting("Original Text", true, "Show the original text above highlighted signs")
+    private val originalText by boolSetting("Original Text", true, "Show the original text above highlighted signs")
 
     @Group(RENDER_GROUP)
-    private val woodType by setting("Wood Type", true, "Show the original wood type above highlighted signs")
+    private val woodType by boolSetting("Wood Type", true, "Show the original wood type above highlighted signs")
 
     @Group(RENDER_GROUP)
-    private val textColor by setting("Text Color", Color.WHITE) { originalText || woodType }
+    private val textColor by colorSetting("Text Color", Color.WHITE) { originalText || woodType }
 
     @Group(RENDER_GROUP)
-    private val textScale by setting("Text Scale", 1.0, 0.25..3.0, 0.05) { originalText || woodType }
+    private val textScale by doubleSetting("Text Scale", 1.0, 0.25..3.0, 0.05) { originalText || woodType }
 
     private var worldId: String? = null
     private var loading: CompletableFuture<MutableMap<SignKey, SignRecord>>? = null
@@ -198,7 +204,7 @@ object SignHistory : Module(
         val size = (textScale * 0.025 * distance.coerceAtLeast(6.0)).toFloat()
         lines.forEachIndexed { index, line ->
             val height = 0.75 + (lines.size - index) * size * 1.2
-            worldText(line, center.add(0.0, height, 0.0), size, style = SDFStyle(textColor))
+            text(line, center.add(0.0, height, 0.0), size, style = SDFStyle(textColor))
         }
     }
 
@@ -273,7 +279,7 @@ object SignHistory : Module(
 
             val slot = (0..8).firstOrNull { player.inventory.getStack(it).isOf(item) }
                 ?: return true.also { SignHistory.warn("Need ${item.name.string} in your hotbar to restore the sign style") }
-            if (!HotbarRequest(slot, SignHistory, keepTicks = 0, nowOrNothing = true).submit().done) return false
+            if (!SignHistory.hotbarRequest(slot, nowOrNothing = true) { keepTicks(0) }.submit().done) return false
 
             interaction.interactBlock(
                 player,

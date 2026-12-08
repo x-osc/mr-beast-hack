@@ -28,7 +28,7 @@
     "lambda": ">=${lambdaVersion}",
     "fabricloader": ">=${fabricLoaderVersion}",
     "minecraft": "~${minecraftVersion}",
-    "fabric-api": ">=${fabricApiVersion}+${minecraftVersion}",
+    "fabric-api": ">=${fabricApiVersion}",
     "fabric-language-kotlin": ">=${kotlinFabricVersion}",
     "java": ">=${javaVersion}"
   }

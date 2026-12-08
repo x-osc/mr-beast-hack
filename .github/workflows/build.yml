@@ -28,6 +28,17 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # maven snapshot is outdated
+      - uses: actions/checkout@v4
+        with:
+          repository: lambda-client/lambda
+          ref: 1.21.11
+          path: .lambda
+
+      - name: Publish Lambda to Maven local
+        working-directory: .lambda
+        run: ./gradlew publishToMavenLocal --no-daemon
+
       - name: Check tag matches modVersion
         if: startsWith(github.ref, 'refs/tags/')
         run: |
