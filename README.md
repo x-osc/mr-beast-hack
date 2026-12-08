@@ -7,4 +7,5 @@ go to [releases](https://github.com/x-osc/mr-beast-hack/releases)
 download mod
 
 ### modules
-`SignHistory`
+`SignHistory`  
+`SignReader`

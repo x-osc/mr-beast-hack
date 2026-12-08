@@ -8,6 +8,7 @@ val modVersion: String by project
 val mavenGroup: String by project
 val minecraftVersion: String by project
 val lambdaVersion: String by project
+val composeVersion: String by project
 val yarnMappings: String by project
 val fabricLoaderVersion: String by project
 val fabricApiVersion: String by project
@@ -28,6 +29,7 @@ val libs = file("libs")
 
 plugins {
     kotlin("jvm") version "2.3.21"
+    kotlin("plugin.compose") version "2.3.21" // For Compose overlays drawn through Lambda
     id("org.jetbrains.dokka") version "2.1.0"
     id("fabric-loom") version "1.17-SNAPSHOT"
     id("com.gradleup.shadow") version "9.3.0"
@@ -128,6 +130,14 @@ dependencies {
 
     // Lambda
     modImplementation("com.lambda:lambda:$lambdaVersion")
+
+    // Lambda bundles Compose in its own jar, so compile against the same version without shipping it
+    listOf("runtime:runtime", "ui:ui", "foundation:foundation").forEach { module ->
+        compileOnly("org.jetbrains.compose.$module-desktop:$composeVersion") {
+            exclude(group = "org.jetbrains.kotlin")
+            exclude(group = "org.jetbrains.kotlinx")
+        }
+    }
 
     // This is the library we use for reflections.
     // If you need to use it then simply uncomment this line.
